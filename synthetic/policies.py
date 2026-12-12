@@ -1,4 +1,4 @@
-"""Text of the fictional PT Nusa Finance policy documents (PDF and Word).
+"""Text of the fictional company's policy documents (PDF and Word).
 
 All content is invented. PDF text must stay within Latin-1 (built-in PDF fonts),
 so only plain ASCII punctuation is used.
@@ -55,7 +55,7 @@ CARD_TERMS_2026_DRAFT = CardTerms(
 )
 
 CARD_POLICY_OWNER = "Kepala Divisi Kartu Kredit"
-CARD_POLICY_HEADER_2025 = "PT Nusa Finance - Dokumen Internal - Kebijakan Kartu Kredit 2025"
+CARD_POLICY_HEADER_2025 = "Dokumen Internal - Kebijakan Kartu Kredit 2025"
 CARD_POLICY_FOOTER_2025 = "Nomor Dokumen KBJ-KK-2025-01 | Klasifikasi: Internal"
 
 
@@ -75,7 +75,7 @@ def card_policy(terms: CardTerms, *, draft: bool = False, boilerplate: bool = Fa
             "1. Tujuan",
             [
                 "Kebijakan ini mengatur penerbitan, limit kredit, biaya, dan pengelolaan kartu "
-                "kredit PT Nusa Finance agar layanan kepada nasabah konsisten dan risiko kredit "
+                "kredit perusahaan agar layanan kepada nasabah konsisten dan risiko kredit "
                 "terkendali.",
                 status_line,
             ],
@@ -83,7 +83,7 @@ def card_policy(terms: CardTerms, *, draft: bool = False, boilerplate: bool = Fa
         Section(
             "2. Ruang Lingkup",
             [
-                "Kebijakan ini berlaku untuk seluruh produk kartu kredit PT Nusa Finance, yaitu "
+                "Kebijakan ini berlaku untuk seluruh produk kartu kredit perusahaan, yaitu "
                 "Kartu Kredit Classic, Kartu Kredit Gold, dan Kartu Kredit Platinum, serta untuk "
                 "seluruh unit yang terlibat dalam penjualan, persetujuan, dan layanan kartu.",
             ],
@@ -160,7 +160,7 @@ def audit_findings_2025() -> PdfSpec:
     return PdfSpec(
         title="Laporan Temuan Audit Internal 2025",
         author=AUDIT_OWNER,
-        header_text="RAHASIA - HANYA UNTUK DIVISI AUDIT INTERNAL PT NUSA FINANCE",
+        header_text="RAHASIA - HANYA UNTUK DIVISI AUDIT INTERNAL",
         sections=[
             Section(
                 "Ringkasan",
@@ -218,7 +218,7 @@ COMPLAINT_SOP_SECTIONS = [
         [
             "- Call center 24 jam.",
             "- Email layanan nasabah.",
-            "- Kantor cabang PT Nusa Finance.",
+            "- Kantor cabang perusahaan.",
             "- Aplikasi mobile, menu Bantuan.",
         ],
     ),

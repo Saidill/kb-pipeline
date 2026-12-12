@@ -6,7 +6,7 @@ Internal AI assistants are only as good as the knowledge behind them. In most co
 
 KB Pipeline ingests those sources, cleans and tags them, resolves conflicting terms, enforces access permissions at retrieval time, keeps the index fresh, and measures whether retrieval returns the **right, current, and permitted** information.
 
-> **About the data.** All data in this repository is **synthetic**. It was generated for a fictional financial services company, *PT Nusa Finance*, to reproduce problems that real internal knowledge bases have. The problems are planted on purpose and documented in [`data/KNOWN_ISSUES.md`](data/KNOWN_ISSUES.md), which makes it possible to measure whether the pipeline catches them. No real company or customer data is used.
+> **About the data.** All data in this repository is **synthetic**. It was generated for a fictional, unnamed consumer finance company to reproduce problems that real internal knowledge bases have. The problems are planted on purpose and documented in [`data/KNOWN_ISSUES.md`](data/KNOWN_ISSUES.md), which makes it possible to measure whether the pipeline catches them. No real company or customer data is used.
 
 **Status:** 🚧 MVP in development
 
@@ -111,7 +111,8 @@ kb eval --compare             # runs every configuration above and prints the ta
 | Parsing | pypdf, python-docx, openpyxl / pandas, built-in json and markdown handling |
 | Storage & search | PostgreSQL 16 + pgvector, Postgres full-text search |
 | Embeddings | `intfloat/multilingual-e5-small` via sentence-transformers (runs locally, no API key) |
-| Interfaces | Typer CLI, FastAPI search endpoint, MCP server (official Python SDK) |
+| Interfaces | Typer CLI, FastAPI, MCP server (official Python SDK), Retrieval Explorer web UI |
+| Web UI | Next.js, TypeScript, Tailwind CSS |
 | Data models | Pydantic |
 | Infra & quality | Docker Compose, pytest, ruff, GitHub Actions |
 
@@ -136,6 +137,23 @@ kb eval --compare
 ```
 
 `--explain` prints every retrieved chunk with its score breakdown (vector, keyword, recency, trust) and metadata, which is the main tool for debugging retrieval.
+
+### Retrieval Explorer (web UI)
+
+```bash
+kb serve                    # backend on http://localhost:8000
+cd web && npm install && npm run dev   # UI on http://localhost:3000
+```
+
+| Page | What you can do |
+|---|---|
+| **Search** | Search as any role, optionally as of a past date; see metadata badges and score breakdowns; open the lineage panel for any result; compare two roles side by side |
+| **Ingestion** | See every source's status and every dropped or fixed item with its reason |
+| **Evaluation** | Compare configurations, track metrics across experiments, and open failed queries directly in Search |
+
+_Screenshots: coming soon._
+
+> The role dropdown is a demo stand-in for authentication. In production the role would come from SSO, never from the client.
 
 ### Using it from Claude Desktop (MCP)
 
@@ -180,6 +198,7 @@ kb-pipeline/
 │   ├── refresh.py          # hashes, change detection, stale report
 │   ├── api.py              # FastAPI
 │   └── mcp_server.py       # MCP tools
+├── web/                    # Next.js Retrieval Explorer (talks only to the API)
 ├── synthetic/              # generator for data/raw/
 ├── data/
 │   ├── raw/                # generated sources (PDF, DOCX, XLSX, CSV, MD, JSON, SQL)
@@ -226,6 +245,7 @@ This project doubles as a learning log. Each milestone has an entry in [`docs/le
 ## Roadmap
 
 - [ ] MVP: loaders, cleaning, tagging, access-filtered hybrid search, refresh, eval, CLI, MCP
+- [ ] Retrieval Explorer web UI (search, ingestion report, evaluation)
 - [ ] Answer generation with citations (LLM) on top of the retrieval layer
 - [ ] Conflict detection report: same fact with different values across sources
 - [ ] Graph view of glossary terms, columns, and policies

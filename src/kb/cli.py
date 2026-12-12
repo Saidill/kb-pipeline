@@ -31,7 +31,7 @@ def generate_data(
     out: Annotated[Path, typer.Option(help="Data directory to write into.")] = Path("data"),
     seed: Annotated[int, typer.Option(help="Random seed.")] = SYNTHETIC_SEED,
 ) -> None:
-    """Generate the synthetic PT Nusa Finance sources and KNOWN_ISSUES.md."""
+    """Generate the synthetic company sources and KNOWN_ISSUES.md."""
     from synthetic.generate import generate  # imported here so other commands start fast
 
     written = generate(out, seed)

@@ -77,8 +77,11 @@ def sources_by_id(data_dir: Path) -> dict[str, SourceMetadata]:
 
 
 def file_hashes(root: Path) -> dict[str, bytes]:
+    # Hidden files (e.g. .DS_Store written by macOS Finder) are not part of the dataset.
     return {
-        str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()
+        str(p.relative_to(root)): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and not p.name.startswith(".")
     }
 
 
@@ -224,7 +227,7 @@ def check_ki03_boilerplate(d: Path) -> None:
     pages = pdf_pages(raw(d, "policies/kebijakan_kartu_kredit_2025.pdf"))
     assert len(pages) >= 2
     for number, text in enumerate(pages, start=1):
-        assert "PT Nusa Finance - Dokumen Internal - Kebijakan Kartu Kredit 2025" in text
+        assert "Dokumen Internal - Kebijakan Kartu Kredit 2025" in text
         assert f"Nomor Dokumen KBJ-KK-2025-01 | Klasifikasi: Internal | Halaman {number}" in text
     assert NEW_GOLD in "\n".join(pages)
 

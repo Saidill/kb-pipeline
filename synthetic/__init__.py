@@ -1,1 +1,1 @@
-"""Deterministic generator for the synthetic PT Nusa Finance data in `data/`."""
+"""Deterministic generator for the synthetic company data in `data/`."""
