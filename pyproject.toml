@@ -17,6 +17,7 @@ dependencies = [
     "pypdf>=5,<8",          # read PDFs
     "python-docx>=1.1,<2",  # read/write Word
     "pyyaml>=6,<7",         # sources.yaml, glossary, data dictionary
+    "sentence-transformers>=5,<6",  # local embedding model (loaded lazily; not used in tests)
     "typer>=0.12",
 ]
 

@@ -1,8 +1,11 @@
 """Postgres storage for chunks, ingestion runs, and the ingestion log.
 
 Chunk metadata is stored as plain columns (not JSON) so access, status, and date filters
-can be written in SQL and enforced before any ranking. Embeddings and the full-text
-column are added by the search step.
+can be written in SQL and enforced before any ranking.
+
+Each chunk has two embeddings and two full-text columns: one for `normalized_text` (aliases
+resolved) and one for the original `text`. Search uses the normalized pair by default; the
+raw pair exists so evaluation can measure what alias resolution adds.
 """
 
 from dataclasses import dataclass
@@ -14,7 +17,8 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from kb.access import allowed_access
-from kb.config import KB_SCHEMA, REFERENCE_DATE
+from kb.config import EMBEDDING_DIM, KB_SCHEMA, REFERENCE_DATE, TEXT_SEARCH_CONFIG
+from kb.embed import to_pgvector
 from kb.models import Chunk, Lineage, LogEntry, Role, SourceMetadata
 
 SOURCE_COLUMNS = [
@@ -32,6 +36,7 @@ LOG_COLUMNS = [
 ]  # fmt: skip
 
 SCHEMA_SQL = """
+CREATE EXTENSION IF NOT EXISTS vector;
 CREATE SCHEMA IF NOT EXISTS {schema};
 
 CREATE TABLE IF NOT EXISTS {schema}.ingestion_runs (
@@ -87,6 +92,20 @@ CREATE TABLE IF NOT EXISTS {schema}.ingestion_log (
     duplicate_of_source   TEXT,
     duplicate_of_location TEXT
 );
+
+ALTER TABLE {schema}.ingestion_runs
+    ADD COLUMN IF NOT EXISTS embedding_model TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS embedding_revision TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE {schema}.chunks
+    ADD COLUMN IF NOT EXISTS embedding vector({dim}),
+    ADD COLUMN IF NOT EXISTS embedding_raw vector({dim}),
+    ADD COLUMN IF NOT EXISTS tsv tsvector
+        GENERATED ALWAYS AS (to_tsvector({ts_config}, normalized_text)) STORED,
+    ADD COLUMN IF NOT EXISTS tsv_raw tsvector
+        GENERATED ALWAYS AS (to_tsvector({ts_config}, text)) STORED;
+CREATE INDEX IF NOT EXISTS chunks_tsv_idx ON {schema}.chunks USING gin (tsv);
+CREATE INDEX IF NOT EXISTS chunks_tsv_raw_idx ON {schema}.chunks USING gin (tsv_raw);
 """
 
 
@@ -99,6 +118,16 @@ class RunSummary:
     chunks_out: int
     dropped: int
     fixed: int
+    embedding_model: str = ""
+    embedding_revision: str = ""
+
+
+@dataclass(frozen=True)
+class ChunkVectors:
+    """Embeddings of one chunk: of `normalized_text` and of the original `text`."""
+
+    normalized: list[float]
+    raw: list[float]
 
 
 def _ident(*names: str) -> sql.Identifier:
@@ -107,7 +136,13 @@ def _ident(*names: str) -> sql.Identifier:
 
 def init_schema(conn: psycopg.Connection, schema: str = KB_SCHEMA) -> None:
     """Create the knowledge base tables if they do not exist."""
-    conn.execute(sql.SQL(SCHEMA_SQL).format(schema=_ident(schema)))
+    conn.execute(
+        sql.SQL(SCHEMA_SQL).format(
+            schema=_ident(schema),
+            dim=sql.Literal(EMBEDDING_DIM),
+            ts_config=sql.Literal(TEXT_SEARCH_CONFIG),
+        )
+    )
 
 
 def _chunk_row(chunk: Chunk) -> dict[str, Any]:
@@ -140,6 +175,7 @@ def save_run(
     summary: RunSummary,
     chunks: list[Chunk],
     log: list[LogEntry],
+    vectors: list[ChunkVectors] | None = None,
     schema: str = KB_SCHEMA,
 ) -> None:
     """Replace all chunks with this run's chunks and append the run and its log, atomically.
@@ -147,6 +183,8 @@ def save_run(
     Every run is a full rebuild for now; incremental refresh comes later. Runs and log
     entries are kept, so earlier runs stay traceable.
     """
+    if vectors is not None and len(vectors) != len(chunks):
+        raise ValueError("one ChunkVectors per chunk is required")
     with conn.transaction():
         init_schema(conn, schema)
         run_row = {
@@ -159,10 +197,17 @@ def save_run(
             "chunks_out": summary.chunks_out,
             "dropped": summary.dropped,
             "fixed": summary.fixed,
+            "embedding_model": summary.embedding_model,
+            "embedding_revision": summary.embedding_revision,
         }
         _insert(conn, schema, "ingestion_runs", [run_row])
         conn.execute(sql.SQL("DELETE FROM {}").format(_ident(schema, "chunks")))
-        _insert(conn, schema, "chunks", [_chunk_row(c) for c in chunks])
+        rows = [_chunk_row(c) for c in chunks]
+        if vectors is not None:
+            for row, vector in zip(rows, vectors, strict=True):
+                row["embedding"] = to_pgvector(vector.normalized)
+                row["embedding_raw"] = to_pgvector(vector.raw)
+        _insert(conn, schema, "chunks", rows)
         log_rows = [
             {"run_id": summary.run_id, **entry.model_dump(include=set(LOG_COLUMNS), mode="python")}
             for entry in log
@@ -170,7 +215,16 @@ def save_run(
         _insert(conn, schema, "ingestion_log", log_rows)
 
 
-def _chunk_from_row(row: dict[str, Any]) -> Chunk:
+def latest_run(conn: psycopg.Connection, schema: str = KB_SCHEMA) -> dict[str, Any] | None:
+    """The most recent ingestion run, or None if nothing was ingested yet."""
+    query = sql.SQL("SELECT * FROM {} ORDER BY started_at DESC, run_id DESC LIMIT 1").format(
+        _ident(schema, "ingestion_runs")
+    )
+    with conn.cursor(row_factory=dict_row) as cur:
+        return cur.execute(query).fetchone()
+
+
+def chunk_from_row(row: dict[str, Any]) -> Chunk:
     source = SourceMetadata(**{c: row[c] for c in SOURCE_COLUMNS})
     lineage = Lineage(
         chunk_id=row["chunk_id"],
@@ -188,12 +242,12 @@ def get_chunk(
 ) -> Chunk | None:
     """Fetch a chunk if the role may see it. A forbidden chunk looks exactly like a missing
     one (None), so callers cannot learn that a restricted chunk exists."""
-    query = sql.SQL("SELECT * FROM {} WHERE chunk_id = %s AND access = ANY(%s)").format(
-        _ident(schema, "chunks")
+    query = sql.SQL("SELECT {} FROM {} WHERE chunk_id = %s AND access = ANY(%s)").format(
+        sql.SQL(", ").join(map(sql.Identifier, CHUNK_COLUMNS)), _ident(schema, "chunks")
     )
     with conn.cursor(row_factory=dict_row) as cur:
         row = cur.execute(query, (chunk_id, allowed_access(role))).fetchone()
-    return _chunk_from_row(row) if row else None
+    return chunk_from_row(row) if row else None
 
 
 def get_source_log(

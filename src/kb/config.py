@@ -77,3 +77,37 @@ ROLE_ACCESS: dict[str, frozenset[str]] = {
     "hr": frozenset({"internal", "hr"}),
     "audit": frozenset({"internal", "cs", "risk", "hr", "confidential"}),
 }
+
+# ---------- embeddings ----------
+
+# Local multilingual model (handles Bahasa Indonesia), pinned to an exact Hugging Face commit
+# so every eval run embeds with the same weights.
+EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
+EMBEDDING_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+EMBEDDING_DIM = 384
+
+
+def embedder_kind() -> str:
+    """'e5' (the real model, default) or 'fake' (deterministic, no download) from KB_EMBEDDER."""
+    return os.environ.get("KB_EMBEDDER", "e5")
+
+
+# ---------- search ----------
+
+# Postgres full-text configuration: Indonesian stemming and stop words ("berapa", "yang"...).
+TEXT_SEARCH_CONFIG = "indonesian"
+
+TOP_K = 5  # results returned
+CANDIDATES = 20  # taken from each of vector and keyword search before combining
+
+# Combined score = (1 - KEYWORD_WEIGHT) * vector + KEYWORD_WEIGHT * keyword, both scaled to
+# 0..1 among the candidates. Keyword matters for exact terms (codes, amounts, column names).
+KEYWORD_WEIGHT = 0.3
+
+# Re-ranking adds small bonuses so that, between similar candidates, the newer and more
+# official source wins (e.g. the 2025 policy over the 2023 wiki page). They are kept small so
+# they break near-ties instead of overriding relevance.
+RECENCY_WEIGHT = 0.1
+TRUST_WEIGHT = 0.2
+# Recency bonus halves for every year since `last_updated`.
+RECENCY_HALF_LIFE_DAYS = 365

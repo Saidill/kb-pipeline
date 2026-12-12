@@ -8,10 +8,11 @@ from typing import Any
 
 import psycopg
 
+from kb.embed import Embedder
 from kb.loaders import load_all
 from kb.models import Chunk, LogAction, LogEntry
 from kb.pipeline import PipelineResult, run_pipeline
-from kb.store import RunSummary, save_run
+from kb.store import ChunkVectors, RunSummary, save_run
 from kb.tagging import load_glossary
 
 
@@ -20,13 +21,19 @@ def new_run_id(started_at: datetime) -> str:
     return f"run-{started_at:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
 
 
-def ingest(data_dir: Path, conn: psycopg.Connection) -> tuple[RunSummary, PipelineResult]:
-    """Load every source, run the pipeline, and store chunks and the ingestion log."""
+def ingest(
+    data_dir: Path, conn: psycopg.Connection, embedder: Embedder
+) -> tuple[RunSummary, PipelineResult]:
+    """Load every source, run the pipeline, embed the chunks, and store everything."""
     started_at = datetime.now(UTC)
     run_id = new_run_id(started_at)
     documents = load_all(data_dir, conn)
     glossary = load_glossary(data_dir / "glossary.yaml")
     result = run_pipeline(documents, glossary, run_id=run_id, ingested_at=started_at)
+
+    normalized = embedder.embed_passages([c.normalized_text for c in result.chunks])
+    raw = embedder.embed_passages([c.text for c in result.chunks])
+    vectors = [ChunkVectors(n, r) for n, r in zip(normalized, raw, strict=True)]
 
     actions = Counter(entry.action for entry in result.log)
     summary = RunSummary(
@@ -37,8 +44,10 @@ def ingest(data_dir: Path, conn: psycopg.Connection) -> tuple[RunSummary, Pipeli
         chunks_out=len(result.chunks),
         dropped=actions[LogAction.DROPPED],
         fixed=actions[LogAction.FIXED],
+        embedding_model=embedder.name,
+        embedding_revision=embedder.revision,
     )
-    save_run(conn, summary, result.chunks, result.log)
+    save_run(conn, summary, result.chunks, result.log, vectors)
     return summary, result
 
 
@@ -56,6 +65,7 @@ def format_report(summary: RunSummary, result: PipelineResult) -> str:
     fixed = [e for e in result.log if e.action is LogAction.FIXED]
     lines = [
         f"Ingestion run {summary.run_id}",
+        f"Embedding model: {summary.embedding_model}@{summary.embedding_revision}",
         f"Documents loaded: {summary.documents_in}   Chunks stored: {summary.chunks_out}   "
         f"Dropped: {summary.dropped}   Fixed: {summary.fixed}",
         "",
