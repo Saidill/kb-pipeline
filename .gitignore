@@ -24,3 +24,7 @@ models/
 # Personal learning journal: kept locally, not published
 docs/learning/
 docs/DECISIONS.md
+
+# Instructions and build spec for the AI assistant: kept locally, not published
+CLAUDE.md
+docs/MVP_PLAN.md
