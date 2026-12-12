@@ -22,6 +22,7 @@ from pypdf import PdfReader
 
 from kb.config import REFERENCE_DATE, SYNTHETIC_SEED
 from kb.models import SourceMetadata
+from kb.sources import load_sources
 from synthetic.generate import generate
 from synthetic.issues import ISSUE_TYPES, PLANTED_ISSUES
 
@@ -72,15 +73,7 @@ def load_yaml(path: Path) -> Any:
 
 
 def sources_by_id(data_dir: Path) -> dict[str, SourceMetadata]:
-    """Parse sources.yaml into models (sources.yaml uses `id`/`path` as in the spec)."""
-    entries = load_yaml(data_dir / "sources.yaml")["sources"]
-    result = {}
-    for entry in entries:
-        fields = dict(entry)
-        fields["source_id"] = fields.pop("id")
-        fields["file_path"] = fields.pop("path")
-        result[fields["source_id"]] = SourceMetadata(**fields)
-    return result
+    return load_sources(data_dir / "sources.yaml")
 
 
 def file_hashes(root: Path) -> dict[str, bytes]:

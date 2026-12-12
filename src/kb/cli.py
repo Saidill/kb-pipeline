@@ -38,3 +38,23 @@ def generate_data(
     for path in written:
         typer.echo(f"  {path}")
     typer.echo(f"Wrote {len(written)} files to {out}/ (seed={seed}).")
+
+
+@app.command("load")
+def load(
+    data: Annotated[Path, typer.Option(help="Data directory with sources.yaml and raw/.")] = Path(
+        "data"
+    ),
+) -> None:
+    """Load every source into Documents and print a summary (debugging aid for loaders)."""
+    import psycopg
+
+    from kb.config import database_url
+    from kb.loaders import load_all
+
+    with psycopg.connect(database_url()) as conn:
+        documents = load_all(data, conn)
+    for doc in documents:
+        first = doc.parts[0].location
+        typer.echo(f"{doc.source.source_id:<28} {len(doc.parts):>3} parts  first: {first}")
+    typer.echo(f"Loaded {len(documents)} documents from {data}/.")

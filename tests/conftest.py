@@ -1,9 +1,14 @@
 """Shared test fixtures. All values are sample data, not real sources."""
 
+from collections.abc import Callable, Iterator
 from datetime import date, datetime
 from typing import Any
 
+import psycopg
 import pytest
+
+from kb.config import database_url
+from kb.models import SourceMetadata
 
 SAMPLE_HASH = "a" * 64
 
@@ -44,3 +49,25 @@ def lineage_fields() -> dict[str, Any]:
         "ingestion_run_id": "run-test",
         "pipeline_version": "0.1.0",
     }
+
+
+@pytest.fixture
+def make_meta(source_fields: dict[str, Any]) -> Callable[..., SourceMetadata]:
+    """Build sample SourceMetadata for a given file path (and optional overrides)."""
+
+    def factory(file_path: str, **overrides: Any) -> SourceMetadata:
+        fields = {**source_fields, "file_path": file_path, **overrides}
+        return SourceMetadata(**fields)
+
+    return factory
+
+
+@pytest.fixture
+def db_conn() -> Iterator[psycopg.Connection]:
+    """Connection to the local Postgres container; the test is skipped if it is not running."""
+    try:
+        conn = psycopg.connect(database_url(), connect_timeout=2)
+    except psycopg.OperationalError:
+        pytest.skip("Postgres is not running (docker compose up -d db)")
+    with conn:
+        yield conn

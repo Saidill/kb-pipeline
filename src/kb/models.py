@@ -110,6 +110,9 @@ class DocumentPart(StrictModel):
 
     location: str = Field(min_length=1, description="e.g. 'page 2', 'sheet Rates rows 2-9'")
     text: str
+    # Structured values for tabular parts (a CSV/Excel row, a chat thread), so later steps
+    # such as expiry filtering read `valid_until` directly instead of re-parsing `text`.
+    fields: dict[str, str] = Field(default_factory=dict)
 
 
 class Document(StrictModel):
