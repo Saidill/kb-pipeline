@@ -181,3 +181,35 @@ class SearchResult(StrictModel):
     rank: int = Field(ge=1)
     chunk: Chunk
     scores: ScoreBreakdown
+
+
+class LogAction(StrEnum):
+    DROPPED = "dropped"
+    FIXED = "fixed"
+
+
+class LogReason(StrEnum):
+    """Why an item was dropped or changed during ingestion."""
+
+    EXACT_DUPLICATE = "exact_duplicate"
+    NEAR_DUPLICATE = "near_duplicate"
+    DUPLICATE_ROW = "duplicate_row"
+    EXPIRED = "expired"
+    BOILERPLATE_REMOVED = "boilerplate_removed"
+    HTML_REMOVED = "html_removed"
+    MARKDOWN_FIXED = "markdown_fixed"
+    NUMBER_FORMAT_FIXED = "number_format_fixed"
+
+
+class LogEntry(StrictModel):
+    """One dropped or fixed item, with enough lineage to find it in the source file."""
+
+    action: LogAction
+    reason: LogReason
+    source_id: str = Field(min_length=1)
+    file_path: str = Field(min_length=1)
+    location: str = Field(min_length=1)
+    access: Access
+    detail: str
+    duplicate_of_source: str | None = None
+    duplicate_of_location: str | None = None
