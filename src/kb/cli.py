@@ -1,5 +1,6 @@
 """`kb` command-line interface."""
 
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -64,17 +65,65 @@ def load(
 DataOption = Annotated[Path, typer.Option(help="Data directory with sources.yaml and raw/.")]
 
 
+EmbedderOption = Annotated[
+    str | None, typer.Option(help="'e5' (default) or 'fake'; defaults to $KB_EMBEDDER or e5.")
+]
+
+
 @app.command("ingest")
-def ingest_command(data: DataOption = Path("data")) -> None:
-    """Load, clean, deduplicate, chunk, tag, and store every source; print a report."""
+def ingest_command(data: DataOption = Path("data"), embedder: EmbedderOption = None) -> None:
+    """Load, clean, deduplicate, chunk, tag, embed, and store every source; print a report."""
     import psycopg
 
     from kb.config import database_url
+    from kb.embed import get_embedder
     from kb.ingest import format_report, ingest
 
+    model = get_embedder(embedder)
     with psycopg.connect(database_url()) as conn:
-        summary, result = ingest(data, conn)
+        summary, result = ingest(data, conn, model)
     typer.echo(format_report(summary, result))
+
+
+@app.command("search")
+def search_command(
+    query: Annotated[str, typer.Argument(help="Question or keywords.")],
+    role: Annotated[Role, typer.Option(help="Role asking. Required; there is no default.")],
+    explain: Annotated[bool, typer.Option(help="Show score components and metadata.")] = False,
+    as_of: Annotated[
+        datetime | None, typer.Option(formats=["%Y-%m-%d"], help="Versions in force that day.")
+    ] = None,
+    config: Annotated[str, typer.Option(help="Search configuration name.")] = "default",
+    data: DataOption = Path("data"),
+    embedder: EmbedderOption = None,
+) -> None:
+    """Search the knowledge base as a role."""
+    import psycopg
+
+    from kb.config import database_url
+    from kb.embed import get_embedder
+    from kb.search import CONFIGS, SearchError, format_results, search
+    from kb.tagging import load_glossary
+
+    if config not in CONFIGS:
+        raise typer.BadParameter(f"choose one of {sorted(CONFIGS)}", param_hint="--config")
+    model = get_embedder(embedder)
+    glossary = load_glossary(data / "glossary.yaml")
+    with psycopg.connect(database_url()) as conn:
+        try:
+            results = search(
+                conn,
+                query,
+                role,
+                embedder=model,
+                glossary=glossary,
+                as_of=as_of.date() if as_of else None,
+                config=CONFIGS[config],
+            )
+        except SearchError as error:
+            typer.echo(f"Error: {error}", err=True)
+            raise typer.Exit(code=1) from error
+    typer.echo(format_results(results, explain=explain))
 
 
 @app.command("trace")
