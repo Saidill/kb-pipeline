@@ -1,0 +1,97 @@
+{
+  "channel": "cs-internal",
+  "exported_at": "2026-11-28T17:00:00+07:00",
+  "threads": [
+    {
+      "thread_id": "thread-001",
+      "messages": [
+        {
+          "message_id": "msg-0001",
+          "author": "cs_agent_01",
+          "timestamp": "2026-10-02T09:15:00+07:00",
+          "text": "Ada nasabah tanya limit KK Gold sekarang berapa ya?"
+        },
+        {
+          "message_id": "msg-0002",
+          "author": "cs_agent_02",
+          "timestamp": "2026-10-02T09:17:00+07:00",
+          "text": "Setahu saya plafon KK Gold Rp 5.000.000, ada di FAQ wiki."
+        },
+        {
+          "message_id": "msg-0003",
+          "author": "cs_supervisor_01",
+          "timestamp": "2026-10-02T09:30:00+07:00",
+          "text": "Tolong cek dokumen kebijakan kartu kredit yang berlaku, jangan pakai wiki lama."
+        }
+      ]
+    },
+    {
+      "thread_id": "thread-002",
+      "messages": [
+        {
+          "message_id": "msg-0004",
+          "author": "cs_agent_03",
+          "timestamp": "2026-10-10T13:02:00+07:00",
+          "text": "Iuran tahunan CC Gold berapa? Nasabah komplain ditagih."
+        },
+        {
+          "message_id": "msg-0005",
+          "author": "cs_agent_01",
+          "timestamp": "2026-10-10T13:05:00+07:00",
+          "text": "Iuran CC Gold ditagih di bulan ulang tahun kartu."
+        }
+      ]
+    },
+    {
+      "thread_id": "thread-003",
+      "messages": [
+        {
+          "message_id": "msg-0006",
+          "author": "cs_agent_02",
+          "timestamp": "2026-10-15T10:20:00+07:00",
+          "text": "Nasabah mau ajukan KTA tenor 24 bulan, bunganya berapa?"
+        },
+        {
+          "message_id": "msg-0007",
+          "author": "cs_agent_04",
+          "timestamp": "2026-10-15T10:24:00+07:00",
+          "text": "Cek tabel suku bunga produk, KTA 24 bulan ada di situ."
+        }
+      ]
+    },
+    {
+      "thread_id": "thread-004",
+      "messages": [
+        {
+          "message_id": "msg-0008",
+          "author": "cs_agent_04",
+          "timestamp": "2026-11-03T08:45:00+07:00",
+          "text": "Pengaduan kartu kredit hilang, SLA penyelesaiannya berapa hari?"
+        },
+        {
+          "message_id": "msg-0009",
+          "author": "cs_supervisor_01",
+          "timestamp": "2026-11-03T08:50:00+07:00",
+          "text": "Blokir dulu kartunya, lalu ikuti SOP pengaduan untuk SLA-nya."
+        }
+      ]
+    },
+    {
+      "thread_id": "thread-005",
+      "messages": [
+        {
+          "message_id": "msg-0010",
+          "author": "cs_agent_03",
+          "timestamp": "2026-11-20T15:10:00+07:00",
+          "text": "Promo cashback supermarket KK masih jalan nggak?"
+        },
+        {
+          "message_id": "msg-0011",
+          "author": "cs_agent_02",
+          "timestamp": "2026-11-20T15:12:00+07:00",
+          "text": "Yang 10% sudah selesai, sekarang ada yang 5% sampai akhir tahun."
+        }
+      ]
+    }
+  ]
+}

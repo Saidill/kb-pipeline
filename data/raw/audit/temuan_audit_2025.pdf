@@ -1,0 +1,125 @@
+%PDF-1.3
+%יכס¿
+1 0 obj
+<<
+/Count 1
+/Kids [3 0 R]
+/MediaBox [0 0 595.28 841.89]
+/Type /Pages
+>>
+endobj
+2 0 obj
+<<
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+/Pages 1 0 R
+/Type /Catalog
+>>
+endobj
+3 0 obj
+<<
+/Contents 4 0 R
+/Parent 1 0 R
+/Resources 8 0 R
+/Type /Page
+>>
+endobj
+4 0 obj
+<<
+/Length 1754
+>>
+stream
+2 J
+0.57 w
+BT /F1 8.00 Tf ET
+BT 164.06 799.80 Td (RAHASIA - HANYA UNTUK DIVISI AUDIT INTERNAL PT NUSA FINANCE) Tj ET
+BT /F2 14.00 Tf ET
+BT 31.18 769.66 Td (Laporan Temuan Audit Internal 2025) Tj ET
+BT /F2 11.00 Tf ET
+BT 31.18 740.79 Td (Ringkasan) Tj ET
+BT /F3 10.00 Tf ET
+q BT 31.18 723.38 Td 2.213 Tw (Audit internal periode Januari sampai Juni 2025 mencakup proses kartu kredit, layanan pengaduan nasabah, dan) Tj ET Q
+BT 31.18 707.79 Td (pengelolaan akses data nasabah. Ditemukan empat temuan yang memerlukan tindak lanjut.) Tj ET
+BT /F2 11.00 Tf ET
+BT 31.18 679.85 Td (TEMUAN-AUD-2025-01: Kenaikan limit kartu kredit Gold melebihi kebijakan) Tj ET
+BT /F3 10.00 Tf ET
+q BT 31.18 662.43 Td 0.880 Tw (Dari 40 sampel kenaikan limit Kartu Kredit Gold, 7 kenaikan melebihi batas 50% dari limit sebelumnya. Tingkat risiko:) Tj ET Q
+BT 31.18 646.84 Td (tinggi.) Tj ET
+BT 31.18 627.00 Td (Rekomendasi: kunci batas kenaikan limit di sistem persetujuan kartu.) Tj ET
+BT /F2 11.00 Tf ET
+BT 31.18 599.06 Td (TEMUAN-AUD-2025-02: SLA pengaduan nasabah terlampaui) Tj ET
+BT /F3 10.00 Tf ET
+BT 31.18 581.65 Td (Sebanyak 12% pengaduan sederhana pada kuartal II diselesaikan lebih dari 3 hari kerja. Tingkat risiko: sedang.) Tj ET
+BT /F2 11.00 Tf ET
+BT 31.18 553.71 Td (TEMUAN-AUD-2025-03: Wiki internal memuat limit kartu kredit yang sudah tidak berlaku) Tj ET
+BT /F3 10.00 Tf ET
+BT 31.18 536.29 Td (Halaman FAQ kartu kredit di wiki masih mencantumkan limit Gold lama. Tingkat risiko: sedang.) Tj ET
+BT /F2 11.00 Tf ET
+BT 31.18 508.35 Td (TEMUAN-AUD-2025-04: Akses tabel data nasabah oleh pengguna di luar Divisi Risiko) Tj ET
+BT /F3 10.00 Tf ET
+BT 31.18 490.94 Td (Ditemukan 3 akun di luar Divisi Risiko yang dapat membaca tabel cust. Tingkat risiko: tinggi.) Tj ET
+
+endstream
+endobj
+5 0 obj
+<<
+/BaseFont /Helvetica-Oblique
+/Encoding /WinAnsiEncoding
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+6 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+7 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+8 0 obj
+<<
+/Font <</F1 5 0 R
+/F2 6 0 R
+/F3 7 0 R>>
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+>>
+endobj
+9 0 obj
+<<
+/Author (Kepala Audit Internal)
+/CreationDate (D:20260101000000Z)
+/Producer (kb-pipeline synthetic generator)
+/Title (Laporan Temuan Audit Internal 2025)
+>>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000102 00000 n 
+0000000205 00000 n 
+0000000285 00000 n 
+0000002091 00000 n 
+0000002196 00000 n 
+0000002298 00000 n 
+0000002395 00000 n 
+0000002502 00000 n 
+trailer
+<<
+/Size 10
+/Root 2 0 R
+/Info 9 0 R
+/ID [<6D697A4F27A043FB47C453281E411749><6D697A4F27A043FB47C453281E411749>]
+>>
+startxref
+2677
+%%EOF

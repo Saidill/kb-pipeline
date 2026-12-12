@@ -10,7 +10,12 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
+    "fpdf2>=2.8,<3",        # write synthetic PDFs
+    "openpyxl>=3.1,<4",     # read/write Excel
     "pydantic>=2.7",
+    "pypdf>=5,<8",          # read PDFs
+    "python-docx>=1.1,<2",  # read/write Word
+    "pyyaml>=6,<7",         # sources.yaml, glossary, data dictionary
     "typer>=0.12",
 ]
 
@@ -24,7 +29,7 @@ dev = [
 kb = "kb.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/kb"]
+packages = ["src/kb", "synthetic"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -38,3 +43,6 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 # E/F: pycodestyle + pyflakes, I: import order, UP: modern syntax, B: likely bugs
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kb", "synthetic", "tests"]

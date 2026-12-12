@@ -1,0 +1,10 @@
+promo_id,nama_promo,produk,deskripsi,berlaku_mulai,valid_until
+PRM-01,Diskon Iuran Tahunan Kartu Gold,KK-GLD,Gratis iuran tahunan tahun pertama untuk Kartu Kredit Gold baru.,2025-01-01,2025-12-31
+PRM-02,Cashback 10% Supermarket,KK-GLD,Cashback 10% maksimal Rp 100.000 per bulan untuk belanja di supermarket.,2026-01-01,2026-06-30
+PRM-03,Bunga Spesial KTA Lebaran,KTA-24,"Suku bunga KTA tenor 24 bulan 0,9% per bulan untuk pengajuan selama periode promo.",2026-03-01,2026-08-31
+PRM-04,Cicilan 0% Elektronik,KK-PLT,Cicilan 0% tenor 12 bulan untuk pembelian elektronik di merchant rekanan.,2026-07-01,2026-10-31
+PRM-05,Bonus Saldo Tabungan Baru,TAB-REG,Bonus saldo Rp 50.000 untuk pembukaan Tabungan Reguler dengan setoran awal Rp 1.000.000.,2026-09-01,2026-11-30
+PRM-06,Cashback 5% Belanja Online,KK-CLS,Cashback 5% maksimal Rp 50.000 per transaksi belanja online.,2026-10-01,2026-12-01
+PRM-07,Cashback 5% Supermarket Akhir Tahun,KK-GLD,Cashback 5% maksimal Rp 75.000 per bulan untuk belanja di supermarket.,2026-11-01,2026-12-31
+PRM-08,Bunga Spesial KTA Awal Tahun,KTA-12,"Suku bunga KTA tenor 12 bulan 1,0% per bulan untuk pengajuan selama periode promo.",2026-11-15,2027-03-31
+PRM-09,Cicilan 0% Pendidikan,KK-PLT,Cicilan 0% tenor 6 bulan untuk pembayaran biaya pendidikan.,2026-11-01,2027-06-30
