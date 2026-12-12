@@ -20,3 +20,7 @@ models/
 .DS_Store
 .idea/
 .vscode/
+
+# Personal learning journal: kept locally, not published
+docs/learning/
+docs/DECISIONS.md
