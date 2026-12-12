@@ -87,11 +87,18 @@ class SourceMetadata(StrictModel):
     def _check_dates(self) -> Self:
         if self.effective_to is not None and self.effective_to < self.effective_from:
             raise ValueError("effective_to must not be before effective_from")
+        if self.status in (Status.SUPERSEDED, Status.ARCHIVED) and self.effective_to is None:
+            # Without an end date a retired version would look "in force" forever.
+            raise ValueError(f"status {self.status} requires effective_to")
         return self
 
     def is_in_force(self, on: date) -> bool:
-        """Return True if this version is active and its effective period includes `on`."""
-        if self.status is not Status.ACTIVE:
+        """Return True if this version applied on date `on`.
+
+        Works for past dates too: a version that is superseded today was still in force
+        during its effective period, which is what `--as-of` needs. Drafts were never in force.
+        """
+        if self.status is Status.DRAFT:
             return False
         if on < self.effective_from:
             return False

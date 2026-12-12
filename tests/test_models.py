@@ -65,7 +65,9 @@ def test_effective_to_before_from_rejected(source_fields: dict[str, Any]) -> Non
         ("active", date(2023, 1, 1), date(2024, 12, 31), date(2025, 1, 1), False),  # ended
         ("active", date(2023, 1, 1), date(2024, 12, 31), date(2024, 12, 31), True),  # last day
         ("draft", date(2025, 1, 1), None, date(2025, 6, 1), False),  # newest but a draft
-        ("superseded", date(2023, 1, 1), None, date(2025, 6, 1), False),
+        ("superseded", date(2023, 1, 1), date(2024, 12, 31), date(2025, 6, 1), False),  # today
+        ("superseded", date(2023, 1, 1), date(2024, 12, 31), date(2024, 6, 1), True),  # as-of
+        ("archived", date(2020, 1, 1), date(2021, 12, 31), date(2021, 6, 1), True),
     ],
 )
 def test_is_in_force(
@@ -78,6 +80,13 @@ def test_is_in_force(
 ) -> None:
     source_fields.update(status=status, effective_from=effective_from, effective_to=effective_to)
     assert SourceMetadata(**source_fields).is_in_force(on) is expected
+
+
+@pytest.mark.parametrize("status", ["superseded", "archived"])
+def test_retired_version_requires_end_date(source_fields: dict[str, Any], status: str) -> None:
+    source_fields.update(status=status, effective_to=None)
+    with pytest.raises(ValidationError):
+        SourceMetadata(**source_fields)
 
 
 def test_document_text_joins_parts(source_fields: dict[str, Any]) -> None:
