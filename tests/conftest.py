@@ -1,5 +1,6 @@
 """Shared test fixtures. All values are sample data, not real sources."""
 
+import os
 from collections.abc import Callable, Iterator
 from datetime import date, datetime
 from typing import Any
@@ -67,7 +68,10 @@ def db_conn() -> Iterator[psycopg.Connection]:
     """Connection to the local Postgres container; the test is skipped if it is not running."""
     try:
         conn = psycopg.connect(database_url(), connect_timeout=2)
-    except psycopg.OperationalError:
+    except psycopg.OperationalError as error:
+        # In CI the database must be there: a skipped security test would hide a failure.
+        if os.environ.get("KB_REQUIRE_DB") == "1":
+            pytest.fail(f"KB_REQUIRE_DB=1 but Postgres is unreachable: {error}")
         pytest.skip("Postgres is not running (docker compose up -d db)")
     with conn:
         yield conn
