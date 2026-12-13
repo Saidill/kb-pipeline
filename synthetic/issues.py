@@ -4,7 +4,13 @@ from dataclasses import dataclass
 
 from kb.config import REFERENCE_DATE
 from synthetic.policies import AUDIT_FINDING_CODES, CARD_POLICY_FOOTER_2025, CARD_POLICY_HEADER_2025
-from synthetic.tables import BROKEN_RATE_PRODUCT, BROKEN_RATE_TEXT, DUPLICATED_RATE_PRODUCTS
+from synthetic.tables import (
+    BROKEN_RATE_PRODUCT,
+    BROKEN_RATE_TEXT,
+    DUPLICATED_RATE_PRODUCTS,
+    duplicate_rate_rows,
+    expired_promo_rows,
+)
 from synthetic.wiki_chat import CHAT_ALIASES, CHAT_OLD_LIMIT_MESSAGE_ID, OLD_GOLD_LIMIT
 
 ISSUE_TYPES = (
@@ -30,6 +36,9 @@ class PlantedIssue:
     file: str
     description: str
     expected: str
+    # Items the pipeline is expected to drop, as (file, location) pairs matching the
+    # ingestion log. Used to measure duplicate recall; empty for issues decided at search time.
+    drops: tuple[tuple[str, str], ...] = ()
 
 
 PLANTED_ISSUES: list[PlantedIssue] = [
@@ -125,6 +134,36 @@ PLANTED_ISSUES: list[PlantedIssue] = [
         "Muncul di laporan stale `kb refresh`.",
     ),
 ]  # fmt: skip
+
+
+_DROPS: dict[str, tuple[tuple[str, str], ...]] = {
+    "KI-04": (("policies/sop_pengaduan_nasabah (1).docx", "whole file"),),
+    "KI-05": tuple(
+        ("product/suku_bunga_produk.xlsx", f"sheet 'Suku Bunga' row {n}")
+        for n in duplicate_rate_rows()
+    ),
+    "KI-07": tuple(("product/promo.csv", f"row {n}") for n in expired_promo_rows(REFERENCE_DATE)),
+    "KI-10": (("wiki/faq_kartu_kredit_copy.md", "whole file"),),
+}
+PLANTED_ISSUES = [
+    PlantedIssue(i.id, i.type, i.file, i.description, i.expected, _DROPS.get(i.id, ()))
+    for i in PLANTED_ISSUES
+]
+
+
+def machine_readable_issues() -> dict[str, list[dict[str, object]]]:
+    """Content of `data/known_issues.yaml`: the same issues, with expected drops listed."""
+    return {
+        "issues": [
+            {
+                "id": issue.id,
+                "type": issue.type,
+                "file": issue.file,
+                "expected_drops": [{"file": f, "location": loc} for f, loc in issue.drops],
+            }
+            for issue in PLANTED_ISSUES
+        ]
+    }
 
 
 def render_known_issues() -> str:

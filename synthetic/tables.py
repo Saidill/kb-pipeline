@@ -36,6 +36,12 @@ def interest_rate_sheet() -> SheetSpec:
     return SheetSpec("Suku Bunga", RATES_HEADER, rows)
 
 
+def duplicate_rate_rows() -> list[int]:
+    """Excel row numbers (header = row 1) of rows that repeat the row above them."""
+    rows = interest_rate_sheet().rows
+    return [i + 2 for i in range(1, len(rows)) if rows[i] == rows[i - 1]]
+
+
 SCORING_OWNER = "Kepala Divisi Risiko Kredit"
 
 
@@ -98,6 +104,11 @@ PROMOS: list[tuple[str, str, str, str, date, date]] = [
      "Cicilan 0% tenor 6 bulan untuk pembayaran biaya pendidikan.",
      date(2026, 11, 1), date(2027, 6, 30)),
 ]  # fmt: skip
+
+
+def expired_promo_rows(reference: date) -> list[int]:
+    """CSV line numbers (header = line 1) of promotions that ended before `reference`."""
+    return [i + 2 for i, promo in enumerate(PROMOS) if promo[5] < reference]
 
 
 def promo_rows() -> list[list[str]]:
