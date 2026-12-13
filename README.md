@@ -138,6 +138,18 @@ kb eval --compare
 
 `--explain` prints every retrieved chunk with its score breakdown (vector, keyword, recency, trust) and metadata, which is the main tool for debugging retrieval.
 
+The first `kb ingest` downloads the embedding model (about 470 MB) into the Hugging Face cache; later runs work offline.
+
+### Search API
+
+```bash
+kb serve                     # http://127.0.0.1:8000 (binds to localhost: there is no authentication)
+curl "http://127.0.0.1:8000/search?q=limit%20kartu%20gold&role=cs"
+curl "http://127.0.0.1:8000/health"
+```
+
+`GET /search` takes `q`, `role` (required), and optionally `as_of` (YYYY-MM-DD). `kb search --json` prints the same fields.
+
 ### Retrieval Explorer (web UI)
 
 ```bash
@@ -157,15 +169,20 @@ _Screenshots: coming soon._
 
 ### Using it from Claude Desktop (MCP)
 
-The MCP server exposes `search_knowledge(query, role)` and `get_definition(term)`. Add it to your Claude Desktop config:
+The MCP server exposes `search_knowledge(query, role, as_of?)` and `get_definition(term, role)`. Both require a role, like every other interface. Claude Desktop starts the server from an unknown working directory and without your virtualenv on `PATH`, so use absolute paths (replace `/path/to/kb-pipeline`):
 
 ```json
 {
   "mcpServers": {
-    "kb-pipeline": { "command": "kb", "args": ["mcp"] }
+    "kb-pipeline": {
+      "command": "/path/to/kb-pipeline/.venv/bin/kb",
+      "args": ["mcp", "--data", "/path/to/kb-pipeline/data"]
+    }
   }
 }
 ```
+
+The database must be running (`docker compose up -d db`) and indexed (`kb ingest`). Set `DATABASE_URL` in an `"env"` block if you changed it from the default.
 
 ## CLI commands
 
@@ -175,7 +192,7 @@ The MCP server exposes `search_knowledge(query, role)` and `get_definition(term)
 | `kb ingest` | Run the full pipeline into Postgres |
 | `kb refresh` | Re-ingest changed sources and report stale entries |
 | `kb search "<query>" --role <role> [--explain] [--as-of YYYY-MM-DD]` | Search as a given role, optionally as of a past date |
-| `kb trace <chunk_id>` | Show the full lineage of a chunk |
+| `kb trace <chunk_id> --role <role>` | Show the full lineage of a chunk the role may see |
 | `kb eval [--compare]` | Run the evaluation set |
 | `kb serve` | Start the FastAPI search endpoint |
 | `kb mcp` | Start the MCP server |
