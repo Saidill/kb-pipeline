@@ -1,0 +1,12 @@
+# Experiments
+
+One line per evaluation run, appended by `kb eval`. Never edit or delete lines.
+
+| Date (UTC) | Config | Hit@5 | MRR | Stale@1 | Leak | Alias Hit@5 | Version acc. | Dup. recall | Commit | Result file | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-13 03:55 | default | 1.000 | 0.937 | 0.023 | 0.000 | 1.000 | 0.875 | 1.000 | 061f82e484bb+dirty | 20261213T035540Z_default.json | baseline: default configuration |
+| 2026-12-13 03:58 | vector | 1.000 | 0.856 | 0.116 | 0.000 | 1.000 | 0.750 | 1.000 | 0ca80091757d | 20261213T035818Z_vector.json | baseline: first full comparison |
+| 2026-12-13 03:58 | hybrid | 1.000 | 0.900 | 0.093 | 0.000 | 1.000 | 0.875 | 1.000 | 0ca80091757d | 20261213T035819Z_hybrid.json | baseline: first full comparison |
+| 2026-12-13 03:58 | rerank | 0.982 | 0.894 | 0.046 | 0.000 | 1.000 | 0.875 | 1.000 | 0ca80091757d | 20261213T035820Z_rerank.json | baseline: first full comparison |
+| 2026-12-13 03:58 | aliases | 1.000 | 0.937 | 0.023 | 0.000 | 1.000 | 0.875 | 1.000 | 0ca80091757d | 20261213T035821Z_aliases.json | baseline: first full comparison |
+| 2026-12-13 03:58 | naive | 0.982 | 0.725 | 0.233 | 0.000 | 1.000 | 0.250 | 1.000 | 0ca80091757d | 20261213T035827Z_naive.json | baseline: no version filter (reference only) |
