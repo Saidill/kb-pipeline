@@ -181,6 +181,15 @@ If the API runs elsewhere (for example `kb serve --port 8010`), start the UI wit
 
 ![Evaluation page](assets/screenshots/evals.png)
 
+**Admin**: run `generate-data`, `ingest`, `refresh`, and `eval` from the browser, with a live log and job history. It is off unless the API is started with `KB_ADMIN_TOKEN` (16+ characters), and every call must carry that token, so a public deployment never exposes these buttons by accident.
+
+```bash
+export KB_ADMIN_TOKEN=$(openssl rand -hex 24)   # paste it into the Admin page
+kb serve
+```
+
+![Admin page after running an evaluation](assets/screenshots/admin.png)
+
 > The role dropdown is a demo stand-in for authentication. In production the role would come from SSO, never from the client.
 
 ### Using it from Claude Desktop (MCP)
@@ -210,7 +219,7 @@ The database must be running (`docker compose up -d db`) and indexed (`kb ingest
 | `kb search "<query>" --role <role> [--explain] [--as-of YYYY-MM-DD]` | Search as a given role, optionally as of a past date |
 | `kb trace <chunk_id> --role <role>` | Show the full lineage of a chunk the role may see |
 | `kb eval [--compare]` | Run the evaluation set |
-| `kb serve` | Start the FastAPI search endpoint |
+| `kb serve` | Start the API (search, explorer views, and the admin API when `KB_ADMIN_TOKEN` is set) |
 | `kb mcp` | Start the MCP server |
 
 ## Project structure
