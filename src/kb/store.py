@@ -95,7 +95,8 @@ CREATE TABLE IF NOT EXISTS {schema}.ingestion_log (
 
 ALTER TABLE {schema}.ingestion_runs
     ADD COLUMN IF NOT EXISTS embedding_model TEXT NOT NULL DEFAULT '',
-    ADD COLUMN IF NOT EXISTS embedding_revision TEXT NOT NULL DEFAULT '';
+    ADD COLUMN IF NOT EXISTS embedding_revision TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS dataset_hash TEXT NOT NULL DEFAULT '';
 
 ALTER TABLE {schema}.chunks
     ADD COLUMN IF NOT EXISTS embedding vector({dim}),
@@ -120,6 +121,7 @@ class RunSummary:
     fixed: int
     embedding_model: str = ""
     embedding_revision: str = ""
+    dataset_hash: str = ""
 
 
 @dataclass(frozen=True)
@@ -199,6 +201,7 @@ def save_run(
             "fixed": summary.fixed,
             "embedding_model": summary.embedding_model,
             "embedding_revision": summary.embedding_revision,
+            "dataset_hash": summary.dataset_hash,
         }
         _insert(conn, schema, "ingestion_runs", [run_row])
         conn.execute(sql.SQL("DELETE FROM {}").format(_ident(schema, "chunks")))
@@ -263,3 +266,13 @@ def get_source_log(
     ).format(_ident(schema, "ingestion_log"))
     with conn.cursor(row_factory=dict_row) as cur:
         return cur.execute(query, (run_id, source_id, source_id, allowed_access(role))).fetchall()
+
+
+def run_log(conn: psycopg.Connection, run_id: str, schema: str = KB_SCHEMA) -> list[dict[str, Any]]:
+    """All ingestion log entries of a run, in order. For evaluation (not role-filtered:
+    it is an operator view, never exposed through search interfaces)."""
+    query = sql.SQL("SELECT * FROM {} WHERE run_id = %s ORDER BY id").format(
+        _ident(schema, "ingestion_log")
+    )
+    with conn.cursor(row_factory=dict_row) as cur:
+        return cur.execute(query, (run_id,)).fetchall()

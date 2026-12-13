@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+import yaml
 
 from kb.config import SYNTHETIC_SEED
 from kb.loaders import load_file_source
@@ -174,3 +175,13 @@ def test_pipeline_is_deterministic(result: PipelineResult, tmp_path: Path) -> No
     )
     file_chunks = [c for c in result.chunks if c.source.source_id != "db_seed"]
     assert again.chunks == file_chunks
+
+
+def test_expected_drops_in_known_issues_yaml_match_the_log(
+    result: PipelineResult, tmp_path: Path
+) -> None:
+    generate(tmp_path, SYNTHETIC_SEED)
+    issues = yaml.safe_load((tmp_path / "known_issues.yaml").read_text())["issues"]
+    expected = {(d["file"], d["location"]) for i in issues for d in i["expected_drops"]}
+    dropped = {(e.file_path, e.location) for e in result.log if e.action is LogAction.DROPPED}
+    assert expected == dropped

@@ -60,7 +60,11 @@ class SearchConfig:
 DEFAULT_CONFIG = SearchConfig()
 
 # Cumulative configurations for evaluation, in the order of the README results table.
+COMPARE_ORDER = ["vector", "hybrid", "rerank", "aliases"]
 CONFIGS: dict[str, SearchConfig] = {
+    # Not in the comparison table: plain vector search without the version filter, to show
+    # what the filter itself prevents (superseded and draft versions ranked first).
+    "naive": SearchConfig("naive", versions=False, hybrid=False, rerank=False, aliases=False),
     "vector": SearchConfig("vector", hybrid=False, rerank=False, aliases=False),
     "hybrid": SearchConfig("hybrid", hybrid=True, rerank=False, aliases=False),
     "rerank": SearchConfig("rerank", hybrid=True, rerank=True, aliases=False),

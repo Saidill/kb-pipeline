@@ -1,5 +1,6 @@
 """Read `data/sources.yaml` and check it against the files in `data/raw/`."""
 
+import hashlib
 from pathlib import Path
 
 import yaml
@@ -64,3 +65,18 @@ def check_catalog_matches_files(catalog: dict[str, SourceMetadata], raw_dir: Pat
         problems.append(f"sources.yaml entries without a file: {missing}")
     if problems:
         raise SourceCatalogError("; ".join(problems))
+
+
+def dataset_hash(data_dir: Path) -> str:
+    """SHA-256 over every file in `data_dir` (path + content), ignoring hidden files.
+
+    Stored with each ingestion run and each eval result, so a result can be tied to the
+    exact data it was measured on.
+    """
+    digest = hashlib.sha256()
+    for path in sorted(data_dir.rglob("*")):
+        relative = path.relative_to(data_dir)
+        if path.is_file() and not any(part.startswith(".") for part in relative.parts):
+            digest.update(str(relative).encode("utf-8") + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()

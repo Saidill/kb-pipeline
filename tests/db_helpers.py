@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import psycopg
 
 from kb.embed import FakeEmbedder
-from kb.models import Chunk, Lineage, SourceMetadata
+from kb.models import Chunk, Lineage, LogEntry, SourceMetadata
 from kb.store import ChunkVectors, RunSummary, save_run
 from tests.conftest import SAMPLE_HASH
 
@@ -59,7 +59,12 @@ def summary(run_id: str = "run-test", chunks: int = 0) -> RunSummary:
 
 
 def index_chunks(
-    conn: psycopg.Connection, schema: str, chunks: list[Chunk], run_id: str = "run-test"
+    conn: psycopg.Connection,
+    schema: str,
+    chunks: list[Chunk],
+    run_id: str = "run-test",
+    log: list[LogEntry] | None = None,
+    dataset_hash: str = "",
 ) -> FakeEmbedder:
     """Store chunks with fake-embedder vectors, as `kb ingest` would. Returns the embedder."""
     embedder = FakeEmbedder()
@@ -72,7 +77,16 @@ def index_chunks(
         )
     ]
     run = RunSummary(
-        run_id, RUN_AT, RUN_AT, len(chunks), len(chunks), 0, 0, embedder.name, embedder.revision
+        run_id,
+        RUN_AT,
+        RUN_AT,
+        len(chunks),
+        len(chunks),
+        0,
+        0,
+        embedder.name,
+        embedder.revision,
+        dataset_hash,
     )
-    save_run(conn, run, chunks, [], vectors, schema=schema)
+    save_run(conn, run, chunks, log or [], vectors, schema=schema)
     return embedder

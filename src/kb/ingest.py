@@ -12,6 +12,7 @@ from kb.embed import Embedder
 from kb.loaders import load_all
 from kb.models import Chunk, LogAction, LogEntry
 from kb.pipeline import PipelineResult, run_pipeline
+from kb.sources import dataset_hash
 from kb.store import ChunkVectors, RunSummary, save_run
 from kb.tagging import load_glossary
 
@@ -46,6 +47,7 @@ def ingest(
         fixed=actions[LogAction.FIXED],
         embedding_model=embedder.name,
         embedding_revision=embedder.revision,
+        dataset_hash=dataset_hash(data_dir),
     )
     save_run(conn, summary, result.chunks, result.log, vectors)
     return summary, result

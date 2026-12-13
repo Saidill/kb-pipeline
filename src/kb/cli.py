@@ -146,3 +146,66 @@ def trace_command(
             raise typer.Exit(code=1)
         log = get_source_log(conn, chunk.lineage.ingestion_run_id, chunk.source.source_id, role)
     typer.echo(format_trace(chunk, log))
+
+
+@app.command("eval")
+def eval_command(
+    config: Annotated[str, typer.Option(help="Search configuration to evaluate.")] = "default",
+    compare: Annotated[
+        bool, typer.Option("--compare", help="Evaluate the four README configurations.")
+    ] = False,
+    note: Annotated[str, typer.Option(help="What changed, for evals/EXPERIMENTS.md.")] = "",
+    data: DataOption = Path("data"),
+    queries: Annotated[Path, typer.Option(help="Labelled query set.")] = Path("evals/queries.yaml"),
+    results: Annotated[Path, typer.Option(help="Directory for result files.")] = Path(
+        "evals/results"
+    ),
+    embedder: EmbedderOption = None,
+) -> None:
+    """Run the evaluation set; save results and log the run in evals/EXPERIMENTS.md."""
+    import psycopg
+
+    from kb.config import database_url
+    from kb.embed import get_embedder
+    from kb.evaluate import (
+        EvalError,
+        append_experiment,
+        comparison_table,
+        run_eval,
+        save_result,
+        summary_text,
+    )
+    from kb.search import COMPARE_ORDER, CONFIGS, SearchError
+    from kb.tagging import load_glossary
+
+    names = COMPARE_ORDER if compare else [config]
+    if unknown := [n for n in names if n not in CONFIGS]:
+        raise typer.BadParameter(f"unknown {unknown}; choose from {sorted(CONFIGS)}")
+    model = get_embedder(embedder)
+    glossary = load_glossary(data / "glossary.yaml")
+    runs = []
+    with psycopg.connect(database_url()) as conn:
+        for name in names:
+            try:
+                result = run_eval(
+                    conn,
+                    data_dir=data,
+                    queries_path=queries,
+                    search_config=CONFIGS[name],
+                    embedder=model,
+                    glossary=glossary,
+                    note=note,
+                )
+            except (EvalError, SearchError) as error:
+                typer.echo(f"Error: {error}", err=True)
+                raise typer.Exit(code=1) from error
+            path = save_result(result, results)
+            append_experiment(result, path, results.parent / "EXPERIMENTS.md")
+            typer.echo(summary_text(result))
+            typer.echo(f"  saved {path}\n")
+            runs.append(result)
+    if compare:
+        typer.echo(comparison_table(runs))
+    if any(r.metrics.leak_rate > 0 for r in runs):
+        typer.echo("PERMISSION LEAK DETECTED: this blocks all other work.", err=True)
+        raise typer.Exit(code=2)
