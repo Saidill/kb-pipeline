@@ -10,7 +10,9 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
+    "fastapi>=0.115",       # search API
     "fpdf2>=2.8,<3",        # write synthetic PDFs
+    "mcp>=2.3,<3",          # MCP server (official SDK; 2.x API: MCPServer)
     "openpyxl>=3.1,<4",     # read/write Excel
     "psycopg[binary]>=3.2,<4",  # Postgres driver
     "pydantic>=2.7",
@@ -19,10 +21,12 @@ dependencies = [
     "pyyaml>=6,<7",         # sources.yaml, glossary, data dictionary
     "sentence-transformers>=5,<6",  # local embedding model (loaded lazily; not used in tests)
     "typer>=0.12",
+    "uvicorn>=0.30",        # ASGI server for the API
 ]
 
 [project.optional-dependencies]
 dev = [
+    "httpx>=0.27",          # FastAPI TestClient
     "pytest>=8.0",
     "ruff>=0.6",
 ]

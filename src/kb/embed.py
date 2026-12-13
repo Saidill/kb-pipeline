@@ -52,7 +52,9 @@ class E5Embedder:
         self.dim = self._model.get_embedding_dimension() or EMBEDDING_DIM
 
     def _encode(self, texts: list[str]) -> list[list[float]]:
-        vectors = self._model.encode(texts, normalize_embeddings=True, batch_size=32)
+        vectors = self._model.encode(
+            texts, normalize_embeddings=True, batch_size=32, show_progress_bar=False
+        )
         return [[float(x) for x in vector] for vector in vectors]
 
     def embed_passages(self, texts: list[str]) -> list[list[float]]:

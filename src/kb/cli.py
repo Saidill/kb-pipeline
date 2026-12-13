@@ -7,7 +7,7 @@ from typing import Annotated
 import typer
 
 from kb import PIPELINE_VERSION
-from kb.config import SYNTHETIC_SEED
+from kb.config import SYNTHETIC_SEED, kb_schema
 from kb.models import Role
 
 app = typer.Typer(
@@ -81,7 +81,7 @@ def ingest_command(data: DataOption = Path("data"), embedder: EmbedderOption = N
 
     model = get_embedder(embedder)
     with psycopg.connect(database_url()) as conn:
-        summary, result = ingest(data, conn, model)
+        summary, result = ingest(data, conn, model, schema=kb_schema())
     typer.echo(format_report(summary, result))
 
 
@@ -94,6 +94,9 @@ def search_command(
         datetime | None, typer.Option(formats=["%Y-%m-%d"], help="Versions in force that day.")
     ] = None,
     config: Annotated[str, typer.Option(help="Search configuration name.")] = "default",
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Print results as JSON (same fields as the API).")
+    ] = False,
     data: DataOption = Path("data"),
     embedder: EmbedderOption = None,
 ) -> None:
@@ -119,10 +122,18 @@ def search_command(
                 glossary=glossary,
                 as_of=as_of.date() if as_of else None,
                 config=CONFIGS[config],
+                schema=kb_schema(),
             )
         except SearchError as error:
             typer.echo(f"Error: {error}", err=True)
             raise typer.Exit(code=1) from error
+    if as_json:
+        import json
+
+        from kb.search import result_to_dict
+
+        typer.echo(json.dumps([result_to_dict(r) for r in results], ensure_ascii=False, indent=2))
+        return
     typer.echo(format_results(results, explain=explain))
 
 
@@ -139,12 +150,13 @@ def trace_command(
     from kb.store import get_chunk, get_source_log
 
     with psycopg.connect(database_url()) as conn:
-        chunk = get_chunk(conn, chunk_id, role)
+        chunk = get_chunk(conn, chunk_id, role, schema=kb_schema())
         if chunk is None:
             # Same message for "missing" and "not allowed", so nothing leaks.
             typer.echo(f"Chunk {chunk_id!r} not found.", err=True)
             raise typer.Exit(code=1)
-        log = get_source_log(conn, chunk.lineage.ingestion_run_id, chunk.source.source_id, role)
+        run_id, source_id = chunk.lineage.ingestion_run_id, chunk.source.source_id
+        log = get_source_log(conn, run_id, source_id, role, schema=kb_schema())
     typer.echo(format_trace(chunk, log))
 
 
@@ -195,6 +207,7 @@ def eval_command(
                     embedder=model,
                     glossary=glossary,
                     note=note,
+                    schema=kb_schema(),
                 )
             except (EvalError, SearchError) as error:
                 typer.echo(f"Error: {error}", err=True)
@@ -230,9 +243,61 @@ def refresh_command(data: DataOption = Path("data"), embedder: EmbedderOption = 
     model = get_embedder(embedder)
     with psycopg.connect(database_url()) as conn:
         try:
-            result = refresh(data, conn, model)
+            result = refresh(data, conn, model, schema=kb_schema())
         except RefreshError as error:
             typer.echo(f"Error: {error}", err=True)
             raise typer.Exit(code=1) from error
     stale = stale_report(load_sources(data / "sources.yaml"), governed_families(data))
     typer.echo(format_refresh(result, stale))
+
+
+@app.command("serve")
+def serve_command(
+    host: Annotated[str, typer.Option(help="Interface to bind. Keep localhost: no auth.")] = (
+        "127.0.0.1"
+    ),
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
+    data: DataOption = Path("data"),
+    embedder: EmbedderOption = None,
+) -> None:
+    """Start the FastAPI search endpoint (GET /search, GET /health)."""
+    import psycopg
+    import uvicorn
+
+    from kb.api import create_app
+    from kb.config import database_url
+    from kb.embed import get_embedder
+    from kb.tagging import load_glossary
+
+    app_ = create_app(
+        embedder=get_embedder(embedder),
+        glossary=load_glossary(data / "glossary.yaml"),
+        connect=lambda: psycopg.connect(database_url()),
+        schema=kb_schema(),
+    )
+    uvicorn.run(app_, host=host, port=port)
+
+
+@app.command("mcp")
+def mcp_command(data: DataOption = Path("data"), embedder: EmbedderOption = None) -> None:
+    """Start the MCP server on stdio (tools: search_knowledge, get_definition)."""
+    import psycopg
+
+    from kb.config import database_url
+    from kb.definitions import dictionary_access
+    from kb.embed import get_embedder
+    from kb.loaders.sql import load_data_dictionary
+    from kb.mcp_server import build_server
+    from kb.sources import load_sources
+    from kb.tagging import load_glossary
+
+    data = data.resolve()
+    server = build_server(
+        embedder_factory=lambda: get_embedder(embedder),
+        glossary=load_glossary(data / "glossary.yaml"),
+        dictionary=load_data_dictionary(data / "data_dictionary.yaml"),
+        dictionary_labels=dictionary_access(load_sources(data / "sources.yaml")),
+        connect=lambda: psycopg.connect(database_url()),
+        schema=kb_schema(),
+    )
+    server.run("stdio")

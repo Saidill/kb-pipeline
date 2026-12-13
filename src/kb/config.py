@@ -111,3 +111,9 @@ RECENCY_WEIGHT = 0.1
 TRUST_WEIGHT = 0.2
 # Recency bonus halves for every year since `last_updated`.
 RECENCY_HALF_LIFE_DAYS = 365
+
+
+def kb_schema() -> str:
+    """Knowledge base schema for the CLI, API, and MCP server ($KB_SCHEMA, default 'kb').
+    Tests point every interface at a throwaway schema this way."""
+    return os.environ.get("KB_SCHEMA", KB_SCHEMA)

@@ -263,3 +263,34 @@ def format_results(results: list[SearchResult], *, explain: bool) -> str:
             body = " ".join(chunk.text.split())
             lines.append(f"     text     {body[:240]}{'...' if len(body) > 240 else ''}")
     return "\n".join(lines)
+
+
+def result_to_dict(result: SearchResult) -> dict[str, Any]:
+    """JSON form of a result. CLI `--json`, the API, and the MCP server all use this, so the
+    three interfaces return exactly the same fields."""
+    chunk, meta, s = result.chunk, result.chunk.source, result.scores
+    return {
+        "rank": result.rank,
+        "chunk_id": chunk.chunk_id,
+        "source_id": meta.source_id,
+        "file_path": meta.file_path,
+        "location": chunk.lineage.location,
+        "text": chunk.text,
+        "access": meta.access.value,
+        "doc_family": meta.doc_family,
+        "version": meta.version,
+        "status": meta.status.value,
+        "effective_from": meta.effective_from.isoformat(),
+        "effective_to": meta.effective_to.isoformat() if meta.effective_to else None,
+        "owner": meta.owner,
+        "team": meta.team,
+        "trust": int(meta.trust),
+        "last_updated": meta.last_updated.isoformat(),
+        "scores": {
+            "final": s.final,
+            "vector": s.vector,
+            "keyword": s.keyword,
+            "recency": s.recency,
+            "trust": s.trust,
+        },
+    }
