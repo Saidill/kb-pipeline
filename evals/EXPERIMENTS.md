@@ -10,3 +10,4 @@ One line per evaluation run, appended by `kb eval`. Never edit or delete lines.
 | 2026-12-13 03:58 | rerank | 0.982 | 0.894 | 0.046 | 0.000 | 1.000 | 0.875 | 1.000 | 0ca80091757d | 20261213T035820Z_rerank.json | baseline: first full comparison |
 | 2026-12-13 03:58 | aliases | 1.000 | 0.937 | 0.023 | 0.000 | 1.000 | 0.875 | 1.000 | 0ca80091757d | 20261213T035821Z_aliases.json | baseline: first full comparison |
 | 2026-12-13 03:58 | naive | 0.982 | 0.725 | 0.233 | 0.000 | 1.000 | 0.250 | 1.000 | 0ca80091757d | 20261213T035827Z_naive.json | baseline: no version filter (reference only) |
+| 2026-12-13 04:07 | default | 1.000 | 0.937 | 0.023 | 0.000 | 1.000 | 0.875 | 1.000 | 759ade223e74 | 20261213T040704Z_default.json | after kb refresh with no data change (should match baseline) |
