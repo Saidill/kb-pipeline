@@ -161,13 +161,25 @@ kb serve                    # backend on http://localhost:8000
 cd web && npm install && npm run dev   # UI on http://localhost:3000
 ```
 
+If the API runs elsewhere (for example `kb serve --port 8010`), start the UI with `NEXT_PUBLIC_KB_API_URL=http://127.0.0.1:8010 npm run dev`. The Ingestion and Evaluation pages refresh every 5 seconds, so `kb ingest`, `kb refresh`, and `kb eval` show up while they run; a source file edited after the last ingest is flagged as "changed" right away.
+
 | Page | What you can do |
 |---|---|
 | **Search** | Search as any role, optionally as of a past date; see metadata badges and score breakdowns; open the lineage panel for any result; compare two roles side by side |
 | **Ingestion** | See every source's status and every dropped or fixed item with its reason |
 | **Evaluation** | Compare configurations, track metrics across experiments, and open failed queries directly in Search |
 
-_Screenshots: coming soon._
+**Search**, comparing `cs` and `audit` on an audit question: only `audit` sees the confidential findings, and the version filter notes what it excluded.
+
+![Search page comparing the cs and audit roles](assets/screenshots/search.png)
+
+**Ingestion**: run history, items by reason, and the state of every source the role may see.
+
+![Ingestion page](assets/screenshots/ingestion.png)
+
+**Evaluation**: configurations side by side, trends across experiments, and failed queries that open in Search.
+
+![Evaluation page](assets/screenshots/evals.png)
 
 > The role dropdown is a demo stand-in for authentication. In production the role would come from SSO, never from the client.
 
