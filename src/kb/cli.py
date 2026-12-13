@@ -258,9 +258,12 @@ def serve_command(
     ),
     port: Annotated[int, typer.Option(help="Port.")] = 8000,
     data: DataOption = Path("data"),
+    evals_dir: Annotated[Path, typer.Option(help="Saved evaluation results.")] = Path(
+        "evals/results"
+    ),
     embedder: EmbedderOption = None,
 ) -> None:
-    """Start the FastAPI search endpoint (GET /search, GET /health)."""
+    """Start the API: search plus read-only views for the web UI."""
     import psycopg
     import uvicorn
 
@@ -274,6 +277,8 @@ def serve_command(
         glossary=load_glossary(data / "glossary.yaml"),
         connect=lambda: psycopg.connect(database_url()),
         schema=kb_schema(),
+        data_dir=data,
+        evals_dir=evals_dir,
     )
     uvicorn.run(app_, host=host, port=port)
 
