@@ -80,3 +80,11 @@ def dataset_hash(data_dir: Path) -> str:
             digest.update(str(relative).encode("utf-8") + b"\0")
             digest.update(hashlib.sha256(path.read_bytes()).digest())
     return digest.hexdigest()
+
+
+def source_fingerprint(raw_dir: Path, meta: SourceMetadata) -> tuple[str, str]:
+    """(SHA-256 of the file, SHA-256 of its catalog entry). A change in either means the
+    source must be re-indexed: new content, or new metadata such as a status change."""
+    file_hash = hashlib.sha256((raw_dir / meta.file_path).read_bytes()).hexdigest()
+    metadata_hash = hashlib.sha256(meta.model_dump_json().encode("utf-8")).hexdigest()
+    return file_hash, metadata_hash

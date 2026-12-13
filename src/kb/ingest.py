@@ -8,12 +8,13 @@ from typing import Any
 
 import psycopg
 
+from kb.config import KB_SCHEMA, SOURCE_DB_SCHEMA
 from kb.embed import Embedder
 from kb.loaders import load_all
 from kb.models import Chunk, LogAction, LogEntry
 from kb.pipeline import PipelineResult, run_pipeline
-from kb.sources import dataset_hash
-from kb.store import ChunkVectors, RunSummary, save_run
+from kb.sources import dataset_hash, load_sources, source_fingerprint
+from kb.store import ChunkVectors, RunSummary, SourceState, save_run
 from kb.tagging import load_glossary
 
 
@@ -22,19 +23,39 @@ def new_run_id(started_at: datetime) -> str:
     return f"run-{started_at:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
 
 
+def embed_chunks(embedder: Embedder, chunks: list[Chunk]) -> list[ChunkVectors]:
+    """Both embeddings of every chunk: alias-resolved text and original text."""
+    normalized = embedder.embed_passages([c.normalized_text for c in chunks])
+    raw = embedder.embed_passages([c.text for c in chunks])
+    return [ChunkVectors(n, r) for n, r in zip(normalized, raw, strict=True)]
+
+
+def current_states(data_dir: Path, run_ids: dict[str, str]) -> list[SourceState]:
+    """Fingerprint of every catalog source; `run_ids` says which run last indexed each."""
+    states = []
+    for source_id, meta in load_sources(data_dir / "sources.yaml").items():
+        file_hash, metadata_hash = source_fingerprint(data_dir / "raw", meta)
+        states.append(
+            SourceState(source_id, meta.file_path, file_hash, metadata_hash, run_ids[source_id])
+        )
+    return states
+
+
 def ingest(
-    data_dir: Path, conn: psycopg.Connection, embedder: Embedder
+    data_dir: Path,
+    conn: psycopg.Connection,
+    embedder: Embedder,
+    *,
+    schema: str = KB_SCHEMA,
+    source_schema: str = SOURCE_DB_SCHEMA,
 ) -> tuple[RunSummary, PipelineResult]:
-    """Load every source, run the pipeline, embed the chunks, and store everything."""
+    """Full rebuild: load every source, run the pipeline, embed, and store everything."""
     started_at = datetime.now(UTC)
     run_id = new_run_id(started_at)
-    documents = load_all(data_dir, conn)
+    documents = load_all(data_dir, conn, source_schema)
     glossary = load_glossary(data_dir / "glossary.yaml")
     result = run_pipeline(documents, glossary, run_id=run_id, ingested_at=started_at)
-
-    normalized = embedder.embed_passages([c.normalized_text for c in result.chunks])
-    raw = embedder.embed_passages([c.text for c in result.chunks])
-    vectors = [ChunkVectors(n, r) for n, r in zip(normalized, raw, strict=True)]
+    vectors = embed_chunks(embedder, result.chunks)
 
     actions = Counter(entry.action for entry in result.log)
     summary = RunSummary(
@@ -49,7 +70,9 @@ def ingest(
         embedding_revision=embedder.revision,
         dataset_hash=dataset_hash(data_dir),
     )
-    save_run(conn, summary, result.chunks, result.log, vectors)
+    catalog_ids = load_sources(data_dir / "sources.yaml")
+    states = current_states(data_dir, dict.fromkeys(catalog_ids, run_id))
+    save_run(conn, summary, result.chunks, result.log, vectors, schema=schema, states=states)
     return summary, result
 
 

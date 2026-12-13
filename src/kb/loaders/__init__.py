@@ -5,6 +5,7 @@ from pathlib import Path
 
 import psycopg
 
+from kb.config import SOURCE_DB_SCHEMA
 from kb.loaders.base import LoaderError
 from kb.loaders.chat_json import load_chat_json
 from kb.loaders.docx import load_docx
@@ -36,7 +37,9 @@ def load_file_source(raw_dir: Path, meta: SourceMetadata) -> Document:
     return loader(path, meta)
 
 
-def load_all(data_dir: Path, conn: psycopg.Connection | None) -> list[Document]:
+def load_all(
+    data_dir: Path, conn: psycopg.Connection | None, source_schema: str = SOURCE_DB_SCHEMA
+) -> list[Document]:
     """Load every source listed in `data_dir/sources.yaml`, in catalog order.
 
     Fails loudly if the catalog and `data_dir/raw/` disagree, or if a SQL source exists but
@@ -52,7 +55,7 @@ def load_all(data_dir: Path, conn: psycopg.Connection | None) -> list[Document]:
             if conn is None:
                 raise LoaderError(f"{meta.file_path}: SQL sources need a database connection")
             dictionary = load_data_dictionary(data_dir / "data_dictionary.yaml")
-            documents += load_sql(raw_dir / meta.file_path, meta, conn, dictionary)
+            documents += load_sql(raw_dir / meta.file_path, meta, conn, dictionary, source_schema)
         else:
             documents.append(load_file_source(raw_dir, meta))
     return documents

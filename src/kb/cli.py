@@ -209,3 +209,30 @@ def eval_command(
     if any(r.metrics.leak_rate > 0 for r in runs):
         typer.echo("PERMISSION LEAK DETECTED: this blocks all other work.", err=True)
         raise typer.Exit(code=2)
+
+
+@app.command("refresh")
+def refresh_command(data: DataOption = Path("data"), embedder: EmbedderOption = None) -> None:
+    """Re-index only the sources that changed, then print a stale report."""
+    import psycopg
+
+    from kb.config import database_url
+    from kb.embed import get_embedder
+    from kb.refresh import (
+        RefreshError,
+        format_refresh,
+        governed_families,
+        refresh,
+        stale_report,
+    )
+    from kb.sources import load_sources
+
+    model = get_embedder(embedder)
+    with psycopg.connect(database_url()) as conn:
+        try:
+            result = refresh(data, conn, model)
+        except RefreshError as error:
+            typer.echo(f"Error: {error}", err=True)
+            raise typer.Exit(code=1) from error
+    stale = stale_report(load_sources(data / "sources.yaml"), governed_families(data))
+    typer.echo(format_refresh(result, stale))

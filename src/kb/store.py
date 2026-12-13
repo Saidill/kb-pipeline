@@ -16,6 +16,7 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
+from kb import PIPELINE_VERSION
 from kb.access import allowed_access
 from kb.config import EMBEDDING_DIM, KB_SCHEMA, REFERENCE_DATE, TEXT_SEARCH_CONFIG
 from kb.embed import to_pgvector
@@ -106,6 +107,17 @@ ALTER TABLE {schema}.chunks
     ADD COLUMN IF NOT EXISTS tsv_raw tsvector
         GENERATED ALWAYS AS (to_tsvector({ts_config}, text)) STORED;
 CREATE INDEX IF NOT EXISTS chunks_tsv_idx ON {schema}.chunks USING gin (tsv);
+
+ALTER TABLE {schema}.ingestion_runs
+    ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'ingest';
+
+CREATE TABLE IF NOT EXISTS {schema}.source_state (
+    source_id     TEXT PRIMARY KEY,
+    file_path     TEXT NOT NULL,
+    file_hash     TEXT NOT NULL,
+    metadata_hash TEXT NOT NULL,
+    run_id        TEXT NOT NULL REFERENCES {schema}.ingestion_runs (run_id)
+);
 CREATE INDEX IF NOT EXISTS chunks_tsv_raw_idx ON {schema}.chunks USING gin (tsv_raw);
 """
 
@@ -122,6 +134,18 @@ class RunSummary:
     embedding_model: str = ""
     embedding_revision: str = ""
     dataset_hash: str = ""
+    kind: str = "ingest"  # "ingest" (full rebuild) or "refresh" (changed sources only)
+
+
+@dataclass(frozen=True)
+class SourceState:
+    """Fingerprint of one source when it was last (re)indexed."""
+
+    source_id: str
+    file_path: str
+    file_hash: str
+    metadata_hash: str
+    run_id: str
 
 
 @dataclass(frozen=True)
@@ -179,21 +203,41 @@ def save_run(
     log: list[LogEntry],
     vectors: list[ChunkVectors] | None = None,
     schema: str = KB_SCHEMA,
+    states: list[SourceState] | None = None,
 ) -> None:
-    """Replace all chunks with this run's chunks and append the run and its log, atomically.
+    """Full rebuild: replace every chunk with this run's chunks (see `write_run`)."""
+    write_run(conn, summary, chunks, log, vectors, schema=schema, states=states, replace=None)
 
-    Every run is a full rebuild for now; incremental refresh comes later. Runs and log
-    entries are kept, so earlier runs stay traceable.
+
+def write_run(
+    conn: psycopg.Connection,
+    summary: RunSummary,
+    chunks: list[Chunk],
+    log: list[LogEntry],
+    vectors: list[ChunkVectors] | None = None,
+    *,
+    schema: str = KB_SCHEMA,
+    states: list[SourceState] | None = None,
+    replace: set[str] | None = None,
+) -> None:
+    """Record a run and write its chunks, atomically.
+
+    `replace=None` deletes every chunk first (full rebuild). Otherwise only chunks of the
+    listed source ids are deleted, and `chunks` must belong to those sources: every other
+    source keeps its chunks and embeddings untouched. When `states` is given it becomes the
+    full content of `source_state`. Runs and log entries are always appended, never deleted.
     """
     if vectors is not None and len(vectors) != len(chunks):
         raise ValueError("one ChunkVectors per chunk is required")
+    if replace is not None and any(c.source.source_id not in replace for c in chunks):
+        raise ValueError("chunks must belong to the replaced sources")
     with conn.transaction():
         init_schema(conn, schema)
         run_row = {
             "run_id": summary.run_id,
             "started_at": summary.started_at,
             "finished_at": summary.finished_at,
-            "pipeline_version": chunks[0].lineage.pipeline_version if chunks else "",
+            "pipeline_version": PIPELINE_VERSION,
             "reference_date": REFERENCE_DATE,
             "documents_in": summary.documents_in,
             "chunks_out": summary.chunks_out,
@@ -202,9 +246,17 @@ def save_run(
             "embedding_model": summary.embedding_model,
             "embedding_revision": summary.embedding_revision,
             "dataset_hash": summary.dataset_hash,
+            "kind": summary.kind,
         }
         _insert(conn, schema, "ingestion_runs", [run_row])
-        conn.execute(sql.SQL("DELETE FROM {}").format(_ident(schema, "chunks")))
+        chunks_table = _ident(schema, "chunks")
+        if replace is None:
+            conn.execute(sql.SQL("DELETE FROM {}").format(chunks_table))
+        elif replace:
+            conn.execute(
+                sql.SQL("DELETE FROM {} WHERE source_id = ANY(%s)").format(chunks_table),
+                (sorted(replace),),
+            )
         rows = [_chunk_row(c) for c in chunks]
         if vectors is not None:
             for row, vector in zip(rows, vectors, strict=True):
@@ -216,10 +268,33 @@ def save_run(
             for entry in log
         ]
         _insert(conn, schema, "ingestion_log", log_rows)
+        if states is not None:
+            conn.execute(sql.SQL("DELETE FROM {}").format(_ident(schema, "source_state")))
+            _insert(conn, schema, "source_state", [vars(state) for state in states])
+
+
+def source_states(conn: psycopg.Connection, schema: str = KB_SCHEMA) -> dict[str, SourceState]:
+    """Stored fingerprints keyed by source id (empty before the first ingest)."""
+    init_schema(conn, schema)
+    query = sql.SQL("SELECT * FROM {}").format(_ident(schema, "source_state"))
+    with conn.cursor(row_factory=dict_row) as cur:
+        return {row["source_id"]: SourceState(**row) for row in cur.execute(query)}
+
+
+def stored_chunks(conn: psycopg.Connection, schema: str = KB_SCHEMA) -> list[Chunk]:
+    """Every indexed chunk without embeddings, ordered by chunk id (operator view)."""
+    query = sql.SQL("SELECT {} FROM {} ORDER BY chunk_id").format(
+        sql.SQL(", ").join(map(sql.Identifier, CHUNK_COLUMNS)), _ident(schema, "chunks")
+    )
+    with conn.cursor(row_factory=dict_row) as cur:
+        return [chunk_from_row(row) for row in cur.execute(query)]
 
 
 def latest_run(conn: psycopg.Connection, schema: str = KB_SCHEMA) -> dict[str, Any] | None:
     """The most recent ingestion run, or None if nothing was ingested yet."""
+    exists = conn.execute("SELECT to_regclass(%s)", (f"{schema}.ingestion_runs",)).fetchone()
+    if exists is None or exists[0] is None:
+        return None
     query = sql.SQL("SELECT * FROM {} ORDER BY started_at DESC, run_id DESC LIMIT 1").format(
         _ident(schema, "ingestion_runs")
     )
