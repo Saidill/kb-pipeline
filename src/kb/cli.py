@@ -268,7 +268,7 @@ def serve_command(
     import uvicorn
 
     from kb.api import create_app
-    from kb.config import database_url
+    from kb.config import admin_token, database_url
     from kb.embed import get_embedder
     from kb.tagging import load_glossary
 
@@ -279,7 +279,10 @@ def serve_command(
         schema=kb_schema(),
         data_dir=data,
         evals_dir=evals_dir,
+        admin_token=admin_token(),
     )
+    if admin_token() is None:
+        typer.echo("Admin API is off (set KB_ADMIN_TOKEN, 16+ characters, to enable it).")
     uvicorn.run(app_, host=host, port=port)
 
 

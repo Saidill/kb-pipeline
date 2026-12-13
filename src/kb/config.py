@@ -117,3 +117,9 @@ def kb_schema() -> str:
     """Knowledge base schema for the CLI, API, and MCP server ($KB_SCHEMA, default 'kb').
     Tests point every interface at a throwaway schema this way."""
     return os.environ.get("KB_SCHEMA", KB_SCHEMA)
+
+
+def admin_token() -> str | None:
+    """Token for the admin API ($KB_ADMIN_TOKEN). Unset or shorter than 16 characters means
+    admin is off, the safe default for any public deployment."""
+    return os.environ.get("KB_ADMIN_TOKEN") or None

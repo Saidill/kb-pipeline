@@ -13,11 +13,13 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from kb import PIPELINE_VERSION, explorer
+from kb.admin import AdminContext, BusyError, JobKind, JobRunner, admin_enabled, token_matches
+from kb.config import SOURCE_DB_SCHEMA
 from kb.embed import Embedder
 from kb.models import Role
 from kb.search import CONFIGS, SearchError, result_to_dict, search
@@ -26,6 +28,11 @@ from kb.tagging import Glossary
 
 RoleQuery = Annotated[Role, Query(description="Role asking. Required; no default.")]
 NOT_FOUND = "not found"  # same message for missing and forbidden items
+
+
+class JobRequest(BaseModel):
+    kind: JobKind
+    note: str = Field(default="", max_length=200)
 
 
 class SearchResponse(BaseModel):
@@ -52,12 +59,37 @@ def create_app(
     schema: str,
     data_dir: Path = Path("data"),
     evals_dir: Path = Path("evals/results"),
+    queries_path: Path = Path("evals/queries.yaml"),
+    admin_token: str | None = None,
+    source_schema: str = SOURCE_DB_SCHEMA,
 ) -> FastAPI:
-    """Build the app. `connect` opens a database connection per request."""
+    """Build the app. `connect` opens a database connection per request. Admin endpoints
+    work only when `admin_token` is set (at least 16 characters)."""
     app = FastAPI(title="KB Pipeline", version=PIPELINE_VERSION)
     app.add_middleware(
-        CORSMiddleware, allow_origins=cors_origins(), allow_methods=["GET"], allow_headers=[]
+        CORSMiddleware,
+        allow_origins=cors_origins(),
+        allow_methods=["GET", "POST"],
+        allow_headers=["X-Admin-Token", "Content-Type"],
     )
+    jobs = JobRunner(
+        AdminContext(
+            data_dir=data_dir,
+            evals_dir=evals_dir,
+            queries_path=queries_path,
+            schema=schema,
+            connect=connect,
+            embedder=embedder,
+            source_schema=source_schema,
+        )
+    )
+    app.state.jobs = jobs
+
+    def require_admin(x_admin_token: Annotated[str | None, Header()] = None) -> None:
+        if not admin_enabled(admin_token):
+            raise HTTPException(status_code=403, detail="admin is disabled (set KB_ADMIN_TOKEN)")
+        if not token_matches(admin_token, x_admin_token):
+            raise HTTPException(status_code=401, detail="invalid admin token")
 
     def db(action: Callable[[psycopg.Connection], Any]) -> Any:
         try:
@@ -165,5 +197,31 @@ def create_app(
         if payload is None:
             raise HTTPException(status_code=404, detail=NOT_FOUND)
         return payload
+
+    @app.get("/admin/status")
+    def admin_status() -> dict[str, bool]:
+        """Whether admin is enabled. Needs no token and reveals nothing else."""
+        return {"enabled": admin_enabled(admin_token)}
+
+    @app.post("/admin/jobs", status_code=202, dependencies=[Depends(require_admin)])
+    def start_job(request: JobRequest) -> dict[str, Any]:
+        """Start a background job (one at a time)."""
+        try:
+            return jobs.start(request.kind, request.note).to_dict()
+        except BusyError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+    @app.get("/admin/jobs", dependencies=[Depends(require_admin)])
+    def list_jobs() -> list[dict[str, Any]]:
+        """Recent jobs, newest first."""
+        return [job.to_dict() for job in jobs.recent()]
+
+    @app.get("/admin/jobs/{job_id}", dependencies=[Depends(require_admin)])
+    def get_job(job_id: str) -> dict[str, Any]:
+        """One job with its log and result."""
+        job = jobs.get(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail=NOT_FOUND)
+        return job.to_dict()
 
     return app
