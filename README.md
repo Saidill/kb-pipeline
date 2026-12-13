@@ -89,14 +89,18 @@ Evaluation is reproducible: fixed data seed, fixed and hashed query set, pinned 
 
 ### Results
 
-_To be filled with numbers from actual evaluation runs (`evals/results/`)._
+Baseline from `kb eval --compare` on 65 labelled queries (commit `0ca8009`, `intfloat/multilingual-e5-small` at a pinned revision). Each configuration adds one stage to the previous one; all of them filter by access and by version in force. Source files: `evals/results/20261213T0358*.json`; every run is listed in [`evals/EXPERIMENTS.md`](evals/EXPERIMENTS.md).
 
 | Configuration | Hit@5 | MRR | Stale@1 | Leak rate | Alias Hit@5 |
 |---|---|---|---|---|---|
-| Vector search only | – | – | – | – | – |
-| + hybrid (vector + keyword) | – | – | – | – | – |
-| + recency & trust re-ranking | – | – | – | – | – |
-| + glossary alias resolution | – | – | – | – | – |
+| Vector search only | 1.000 | 0.856 | 0.116 | 0.000 | 1.000 |
+| + hybrid (vector + keyword) | 1.000 | 0.900 | 0.093 | 0.000 | 1.000 |
+| + recency & trust re-ranking | 0.982 | 0.894 | 0.046 | 0.000 | 1.000 |
+| + glossary alias resolution | 1.000 | 0.937 | 0.023 | 0.000 | 1.000 |
+
+Duplicate recall is 1.000 (all four planted duplicates dropped, nothing else). Version accuracy rises from 0.750 to 0.875. For reference, plain vector search *without* the version filter scores Stale@1 0.233 and version accuracy 0.250 (`20261213T035827Z_naive.json`).
+
+How to read these numbers: the corpus is small (79 chunks) and labels are per source, so Hit@5 is close to saturated; MRR and Stale@1 are the informative columns. The two queries the full configuration still gets wrong ask about the Gold card annual fee, where an outdated wiki page phrased as a question-and-answer outranks the current policy.
 
 ```bash
 kb eval                       # full run with the default configuration
