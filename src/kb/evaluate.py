@@ -140,13 +140,18 @@ def file_sha256(path: Path) -> str:
 
 
 def git_commit(repo: Path) -> str:
-    """Current commit, with '+dirty' when there are uncommitted changes."""
+    """Current commit, with '+dirty' when tracked files have uncommitted changes."""
     try:
         head = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True
         ).stdout.strip()
         dirty = subprocess.run(
-            ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True, check=True
+            # Tracked files only: new result files must not mark the run as dirty.
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
