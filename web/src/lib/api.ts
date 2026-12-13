@@ -24,10 +24,14 @@ export function apiUrl(path: string, params: Record<string, string | null | unde
   return `${API_URL}${path}${suffix ? `?${suffix}` : ""}`;
 }
 
-export async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+export async function fetchJson<T>(
+  url: string,
+  signal?: AbortSignal,
+  init: RequestInit = {},
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, { signal, cache: "no-store" });
+    response = await fetch(url, { ...init, signal, cache: "no-store" });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError("API tidak bisa dihubungi. Jalankan `kb serve`.", 0);
@@ -45,4 +49,9 @@ export async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T
     throw new ApiError(detail, response.status);
   }
   return (await response.json()) as T;
+}
+
+/** Headers for admin calls. The token is sent only to the API, never stored server-side. */
+export function adminHeaders(token: string): HeadersInit {
+  return { "X-Admin-Token": token, "Content-Type": "application/json" };
 }

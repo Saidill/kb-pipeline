@@ -24,14 +24,18 @@ export interface ApiResult<T> {
  * Data is only returned for the current URL: after switching role, the previous role's
  * data is never shown, even for a moment.
  */
-export function useApi<T>(url: string | null, liveMs?: number): ApiResult<T> {
+export function useApi<T>(url: string | null, liveMs?: number, adminToken?: string): ApiResult<T> {
   const [state, setState] = useState<State<T>>({ url: null });
 
   useEffect(() => {
     if (!url) return;
     const controller = new AbortController();
     const load = () =>
-      fetchJson<T>(url, controller.signal).then(
+      fetchJson<T>(
+        url,
+        controller.signal,
+        adminToken ? { headers: { "X-Admin-Token": adminToken } } : {},
+      ).then(
         (data) => setState({ url, data, updatedAt: Date.now() }),
         (error: unknown) => {
           if (controller.signal.aborted) return;
@@ -52,7 +56,7 @@ export function useApi<T>(url: string | null, liveMs?: number): ApiResult<T> {
       controller.abort();
       if (timer) clearInterval(timer);
     };
-  }, [url, liveMs]);
+  }, [url, liveMs, adminToken]);
 
   const current = state.url === url;
   return {

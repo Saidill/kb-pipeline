@@ -164,3 +164,17 @@ export interface QueryOutcome {
 export interface EvalDetail extends Omit<EvalSummary, "hit_at_5_by_tag"> {
   queries: QueryOutcome[];
 }
+
+export type JobKind = "generate_data" | "ingest" | "refresh" | "eval" | "eval_compare";
+
+export interface Job {
+  id: string;
+  kind: JobKind;
+  note: string;
+  status: "running" | "succeeded" | "failed";
+  started_at: string;
+  finished_at: string | null;
+  log: string[];
+  result: Record<string, unknown> | null;
+  error: string | null;
+}

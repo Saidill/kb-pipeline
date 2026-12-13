@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/", label: "Search" },
   { href: "/ingestion", label: "Ingestion" },
   { href: "/evals", label: "Evaluation" },
+  { href: "/admin", label: "Admin" },
 ];
 
 /** Page links that keep the selected role when switching pages. */
